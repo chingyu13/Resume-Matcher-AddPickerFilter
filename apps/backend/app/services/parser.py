@@ -15,6 +15,9 @@ from app.schemas import ResumeData
 
 logger = logging.getLogger(__name__)
 
+# Markdown files skip markitdown conversion — they are already markdown.
+MARKDOWN_EXTENSIONS = {".md", ".markdown"}
+
 # Matches date ranges like "Jan 2020 - Dec 2023", "May 2021 - Present",
 # "January 2020 - Current", and single dates like "Jun 2023".
 _MD_DATE_RE = re.compile(
@@ -117,7 +120,10 @@ def restore_dates_from_markdown(
 
 
 async def parse_document(content: bytes, filename: str) -> str:
-    """Convert PDF/DOCX to Markdown using markitdown.
+    """Convert PDF/DOCX/Markdown to Markdown text.
+
+    Markdown files are decoded directly (no conversion needed); other
+    formats are converted using markitdown.
 
     Args:
         content: Raw file bytes
@@ -127,6 +133,9 @@ async def parse_document(content: bytes, filename: str) -> str:
         Markdown text content
     """
     suffix = Path(filename).suffix.lower()
+
+    if suffix in MARKDOWN_EXTENSIONS:
+        return content.decode("utf-8")
 
     # Write to temp file for markitdown
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:

@@ -547,21 +547,40 @@ ALLOWED_TYPES = {
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
+# Browsers report .md files inconsistently, so markdown uploads are validated
+# by extension plus a permissive set of text-like content types.
+MARKDOWN_UPLOAD_EXTENSIONS = (".md", ".markdown")
+MARKDOWN_UPLOAD_TYPES = {
+    "text/markdown",
+    "text/x-markdown",
+    "text/plain",
+    "application/octet-stream",
+}
 MAX_FILE_SIZE = 4 * 1024 * 1024  # 4MB
+
+
+def _is_markdown_upload(filename: str | None, content_type: str | None) -> bool:
+    """Return True if the upload is a markdown file (by extension + type)."""
+    if not filename or not filename.lower().endswith(MARKDOWN_UPLOAD_EXTENSIONS):
+        return False
+    return content_type is None or content_type in MARKDOWN_UPLOAD_TYPES
 
 
 @router.post("/upload", response_model=ResumeUploadResponse)
 async def upload_resume(file: UploadFile = File(...)) -> ResumeUploadResponse:
-    """Upload and process a resume file (PDF/DOCX).
+    """Upload and process a resume file (PDF/DOCX/Markdown).
 
     Converts the file to Markdown and stores it in the database.
     Optionally parses to structured JSON if LLM is configured.
     """
-    # Validate file type
-    if file.content_type not in ALLOWED_TYPES:
+    # Validate file type (markdown validated by extension — browsers report
+    # inconsistent content types for .md files)
+    if file.content_type not in ALLOWED_TYPES and not _is_markdown_upload(
+        file.filename, file.content_type
+    ):
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid file type: {file.content_type}. Allowed: PDF, DOC, DOCX",
+            detail=f"Invalid file type: {file.content_type}. Allowed: PDF, DOC, DOCX, MD",
         )
 
     # Read and validate size
@@ -582,7 +601,7 @@ async def upload_resume(file: UploadFile = File(...)) -> ResumeUploadResponse:
         logger.error(f"Document parsing failed: {e}")
         raise HTTPException(
             status_code=422,
-            detail="Failed to parse document. Please ensure it's a valid PDF or DOCX file.",
+            detail="Failed to parse document. Please ensure it's a valid PDF, DOCX, or Markdown file.",
         )
 
     # Validate extracted text is not empty (image-based PDFs / scanned documents)

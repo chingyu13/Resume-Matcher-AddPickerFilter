@@ -6,7 +6,30 @@ markdown. This is pure, deterministic logic — the parser module was at ~20%
 coverage with none of it exercised.
 """
 
-from app.services.parser import _extract_markdown_dates, restore_dates_from_markdown
+import pytest
+
+from app.services.parser import (
+    _extract_markdown_dates,
+    parse_document,
+    restore_dates_from_markdown,
+)
+
+
+class TestParseDocumentMarkdown:
+    """Markdown files bypass markitdown and are decoded directly."""
+
+    async def test_md_file_decoded_verbatim(self):
+        content = "# Jane Doe\n\n- Built APIs, 40% faster\n- 中文內容"
+        result = await parse_document(content.encode("utf-8"), "resume.md")
+        assert result == content
+
+    async def test_markdown_extension_variant(self):
+        result = await parse_document(b"# Hi", "resume.markdown")
+        assert result == "# Hi"
+
+    async def test_invalid_utf8_raises(self):
+        with pytest.raises(UnicodeDecodeError):
+            await parse_document(b"\xff\xfe\x9c", "resume.md")
 
 
 class TestExtractMarkdownDates:
