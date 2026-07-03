@@ -516,6 +516,8 @@
     "jobDescriptionPlaceholder": "在此粘贴职位描述...",
     "promptLabel": "匹配强度",
     "promptDescription": "选择与职位描述对齐的程度。",
+    "instructionLabel": "可選指示",
+    "instructionPlaceholder": "例如：強調領導力與跨部門溝通，要點保持簡短",
     "promptOptions": {
       "nudge": {
         "label": "轻度调整",

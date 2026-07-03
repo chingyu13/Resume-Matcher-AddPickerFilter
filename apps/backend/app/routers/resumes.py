@@ -873,6 +873,7 @@ async def _improve_preview_flow(
             prompt_id=prompt_id,
             original_resume_data=original_resume_data,
             skill_targets=skill_targets,
+            user_instruction=request.user_instruction,
         )
 
         improved_data, applied_changes, rejected_changes = apply_diffs(
@@ -1232,6 +1233,7 @@ async def improve_resume_endpoint(
                 language=language,
                 prompt_id=prompt_id,
                 original_resume_data=original_resume_data,
+                user_instruction=request.user_instruction,
             )
 
             improved_data, applied_changes, rejected_changes = apply_diffs(

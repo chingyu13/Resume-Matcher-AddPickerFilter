@@ -568,7 +568,7 @@ PATHS you can target:
 
 Do NOT target: personalInfo, dates/years, company names, education degree/institution/years, customSections.
 
-Keywords to emphasize (only if already supported by resume content):
+{user_instruction_block}Keywords to emphasize (only if already supported by resume content):
 {job_keywords}
 
 Verified skill targets:

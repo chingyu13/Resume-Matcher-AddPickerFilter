@@ -516,6 +516,8 @@
     "jobDescriptionPlaceholder": "Pega la descripción del trabajo aquí...",
     "promptLabel": "Intensidad de ajuste",
     "promptDescription": "Elige qué tanto alinear tu currículum con la descripción del puesto.",
+    "instructionLabel": "Instrucción opcional",
+    "instructionPlaceholder": "p. ej., enfatiza liderazgo y trabajo con stakeholders, viñetas cortas",
     "promptOptions": {
       "nudge": {
         "label": "Ajuste leve",

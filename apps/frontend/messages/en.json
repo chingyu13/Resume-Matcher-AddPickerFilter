@@ -516,6 +516,8 @@
     "jobDescriptionPlaceholder": "Paste the job description here...",
     "promptLabel": "Tailoring intensity",
     "promptDescription": "Choose how strongly to align your resume to the job description.",
+    "instructionLabel": "Optional instruction",
+    "instructionPlaceholder": "e.g. emphasize leadership and stakeholder work, keep bullets short",
     "promptOptions": {
       "nudge": {
         "label": "Light nudge",

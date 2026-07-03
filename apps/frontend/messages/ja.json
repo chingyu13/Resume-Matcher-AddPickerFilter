@@ -516,6 +516,8 @@
     "jobDescriptionPlaceholder": "求人内容をここに貼り付けてください...",
     "promptLabel": "調整の強さ",
     "promptDescription": "求人情報にどの程度合わせるかを選択してください。",
+    "instructionLabel": "任意の指示",
+    "instructionPlaceholder": "例：リーダーシップとステークホルダー対応を強調、箇条書きは簡潔に",
     "promptOptions": {
       "nudge": {
         "label": "軽く調整",

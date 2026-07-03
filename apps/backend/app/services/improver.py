@@ -503,6 +503,22 @@ def verify_diff_result(
     return warnings
 
 
+def _build_user_instruction_block(user_instruction: str | None) -> str:
+    """Format an optional user instruction for the diff prompt.
+
+    Returns an empty string when no instruction was given, otherwise a
+    sanitized, clearly-scoped block. The truthfulness rules always win —
+    the instruction only steers emphasis, tone, and focus.
+    """
+    if not user_instruction or not user_instruction.strip():
+        return ""
+    sanitized = _sanitize_user_input(user_instruction.strip())
+    return (
+        "USER INSTRUCTION (steers emphasis only; RULES above always take "
+        f"precedence and must never be violated):\n{sanitized}\n\n"
+    )
+
+
 async def generate_resume_diffs(
     original_resume: str,
     job_description: str,
@@ -511,6 +527,7 @@ async def generate_resume_diffs(
     prompt_id: str | None = None,
     original_resume_data: dict[str, Any] | None = None,
     skill_targets: list[dict[str, Any]] | None = None,
+    user_instruction: str | None = None,
 ) -> ImproveDiffResult:
     """Generate targeted resume diffs via LLM.
 
@@ -525,6 +542,8 @@ async def generate_resume_diffs(
         prompt_id: Strategy id (nudge/keywords/full)
         original_resume_data: Structured resume JSON
         skill_targets: Verified skill targets from the planning pass
+        user_instruction: Optional free-text steering from the user
+            (e.g. "emphasize leadership")
 
     Returns:
         ImproveDiffResult with list of changes and strategy notes
@@ -557,6 +576,7 @@ async def generate_resume_diffs(
     prompt = DIFF_IMPROVE_PROMPT.format(
         strategy_instruction=strategy_instruction,
         output_language=output_language,
+        user_instruction_block=_build_user_instruction_block(user_instruction),
         job_keywords=keywords_str,
         skill_targets=_prepare_skill_targets_for_prompt(skill_targets),
         job_description=sanitized_jd,

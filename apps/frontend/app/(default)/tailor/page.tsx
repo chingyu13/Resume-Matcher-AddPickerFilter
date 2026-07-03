@@ -37,6 +37,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 export default function TailorPage() {
   const { t } = useTranslations();
   const [jobDescription, setJobDescription] = useState('');
+  const [userInstruction, setUserInstruction] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [masterResumeId, setMasterResumeId] = useState<string | null>(null);
@@ -220,7 +221,7 @@ export default function TailorPage() {
   };
 
   const runPreview = async (resumeId: string, jobId: string) => {
-    const result = await previewImproveResume(resumeId, jobId, selectedPromptId);
+    const result = await previewImproveResume(resumeId, jobId, selectedPromptId, userInstruction);
 
     if (!result?.data?.diff_summary || !result?.data?.detailed_changes) {
       console.warn('Diff data missing for tailor preview; requesting user confirmation.');
@@ -556,6 +557,21 @@ export default function TailorPage() {
             <div className="absolute bottom-2 right-2 text-xs font-mono text-steel-grey pointer-events-none">
               {t('tailor.charactersCount', { count: jobDescription.length })}
             </div>
+          </div>
+
+          <div>
+            <label className="font-mono text-xs font-bold uppercase tracking-wider block mb-1">
+              {t('tailor.instructionLabel')}
+            </label>
+            <input
+              type="text"
+              maxLength={500}
+              placeholder={t('tailor.instructionPlaceholder')}
+              className="w-full font-mono text-sm bg-background border-2 border-black focus:outline-none focus:border-blue-700 p-3 rounded-none disabled:opacity-50"
+              value={userInstruction}
+              onChange={(e) => setUserInstruction(e.target.value)}
+              disabled={isLoading}
+            />
           </div>
 
           {error && (

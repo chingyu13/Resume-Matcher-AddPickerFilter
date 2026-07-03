@@ -171,3 +171,34 @@ class TestRetryProcessing:
         async with client:
             resp = await client.post("/api/v1/resumes/res-123/retry-processing")
         assert resp.status_code == 400
+
+
+class TestImproveRequestValidation:
+    """user_instruction is optional and bounded to 500 chars."""
+
+    async def test_rejects_overlong_user_instruction(self, client):
+        async with client:
+            resp = await client.post(
+                "/api/v1/resumes/improve/preview",
+                json={
+                    "resume_id": "res-123",
+                    "job_id": "job-123",
+                    "user_instruction": "x" * 501,
+                },
+            )
+        assert resp.status_code == 422
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_accepts_max_length_user_instruction(self, mock_db, client):
+        """A 500-char instruction passes schema validation (404 = past it)."""
+        mock_db.get_resume.return_value = None
+        async with client:
+            resp = await client.post(
+                "/api/v1/resumes/improve/preview",
+                json={
+                    "resume_id": "res-123",
+                    "job_id": "job-123",
+                    "user_instruction": "x" * 500,
+                },
+            )
+        assert resp.status_code == 404

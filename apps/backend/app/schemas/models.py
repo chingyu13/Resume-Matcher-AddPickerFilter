@@ -442,6 +442,9 @@ class ImproveResumeRequest(BaseModel):
     resume_id: str
     job_id: str
     prompt_id: str | None = None
+    # Optional free-text steering, e.g. "emphasize leadership over coding".
+    # Bounded to keep the prompt small; sanitized server-side before use.
+    user_instruction: str | None = Field(default=None, max_length=500)
 
 
 class ImprovementSuggestion(BaseModel):

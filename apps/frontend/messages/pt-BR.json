@@ -516,6 +516,8 @@
     "jobDescriptionPlaceholder": "Cole a descrição da vaga aqui...",
     "promptLabel": "Intensidade de personalização",
     "promptDescription": "Escolha o quanto alinhar seu currículo à descrição da vaga.",
+    "instructionLabel": "Instrução opcional",
+    "instructionPlaceholder": "ex.: enfatize liderança e trabalho com stakeholders, tópicos curtos",
     "promptOptions": {
       "nudge": {
         "label": "Ajuste leve",
