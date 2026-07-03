@@ -574,6 +574,25 @@
       "description": "We could not compute a diff for this resume. This can happen with legacy resumes that lack structured data. You can continue to save the tailored resume or cancel to review later.",
       "confirmLabel": "Continue without diff"
     },
+    "selection": {
+      "toggleLabel": "Curate from master first",
+      "toggleDescription": "AI proposes which experiences and bullet points to keep for this job. You review before tailoring.",
+      "profileTitle": "Hiring profile",
+      "reviewTitle": "Review selection",
+      "profileHint": "This is what the AI thinks the employer is optimizing for. Edit it to steer the selection.",
+      "competencies": "Competencies (comma-separated)",
+      "hardSkills": "Hard skills (comma-separated)",
+      "emphasisNotes": "Emphasis notes",
+      "runSelection": "Run selection",
+      "applyAndTailor": "Apply & tailor",
+      "relevance": "Relevance {score}/5",
+      "sections": {
+        "experiences": "Work experience",
+        "projects": "Projects"
+      },
+      "error": "Selection failed. Please try again.",
+      "curatedTitle": "Curated from master"
+    },
     "errors": {
       "jobDescriptionTooShort": "Job description is too short. Add more detail and try again.",
       "apiKeyError": "Your API key isn't working. Check it in Settings.",

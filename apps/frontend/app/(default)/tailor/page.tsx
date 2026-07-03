@@ -12,7 +12,20 @@ import {
   uploadJobDescriptions,
   previewImproveResume,
   confirmImproveResume,
+  fetchResume,
 } from '@/lib/api/resume';
+import {
+  distillProfile,
+  selectContent,
+  applySelection,
+  type HiringProfile,
+  type SelectionProposal,
+} from '@/lib/api/selection';
+import {
+  SelectionWizardModal,
+  type MasterResumeContent,
+  type SelectionWizardStep,
+} from '@/components/tailor/selection-wizard-modal';
 import { fetchPromptConfig, type PromptOption } from '@/lib/api/config';
 import { Dropdown } from '@/components/ui/dropdown';
 import { useStatusCache } from '@/lib/context/status-cache';
@@ -32,6 +45,17 @@ export default function TailorPage() {
   const [promptLoading, setPromptLoading] = useState(false);
   const hasUserSelectedPrompt = useRef(false);
   const missingDiffConfirmInFlight = useRef(false);
+
+  // Curate-from-master (selection wizard) state
+  const [curateFromMaster, setCurateFromMaster] = useState(false);
+  const [showSelectionWizard, setShowSelectionWizard] = useState(false);
+  const [wizardStep, setWizardStep] = useState<SelectionWizardStep>('profile');
+  const [wizardBusy, setWizardBusy] = useState(false);
+  const [wizardError, setWizardError] = useState<string | null>(null);
+  const [hiringProfile, setHiringProfile] = useState<HiringProfile | null>(null);
+  const [selectionProposal, setSelectionProposal] = useState<SelectionProposal | null>(null);
+  const [masterContent, setMasterContent] = useState<MasterResumeContent | null>(null);
+  const pendingJobId = useRef<string | null>(null);
 
   // Diff preview modal state
   const [showDiffModal, setShowDiffModal] = useState(false);
@@ -119,8 +143,12 @@ export default function TailorPage() {
     if (e.key === 'Enter') e.stopPropagation();
   };
 
+  // When curating from master, confirm against the curated copy instead
+  const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
+
   const buildConfirmPayload = (result: ImprovedResult) => {
-    if (!masterResumeId) {
+    const confirmResumeId = activeResumeId ?? masterResumeId;
+    if (!confirmResumeId) {
       throw new Error('Master resume ID is missing.');
     }
     const resumePreview = result.data.resume_preview;
@@ -136,7 +164,7 @@ export default function TailorPage() {
       throw new Error('Resume preview data is invalid.');
     }
     return {
-      resume_id: masterResumeId,
+      resume_id: confirmResumeId,
       job_id: result.data.job_id,
       improved_data: resumePreview as ResumeData,
       improvements:
@@ -169,56 +197,81 @@ export default function TailorPage() {
     return null;
   };
 
+  const mapGenerateError = (err: unknown) => {
+    // Check for common error patterns
+    const errorMessage = err instanceof Error ? err.message : '';
+    if (
+      errorMessage.toLowerCase().includes('api key') ||
+      errorMessage.toLowerCase().includes('unauthorized') ||
+      errorMessage.toLowerCase().includes('authentication') ||
+      errorMessage.includes('401')
+    ) {
+      setError(t('tailor.errors.apiKeyError'));
+    } else if (errorMessage.toLowerCase().includes('rate limit') || errorMessage.includes('429')) {
+      setError(t('tailor.errors.rateLimit'));
+    } else if (
+      errorMessage.toLowerCase().includes('timed out') ||
+      errorMessage.toLowerCase().includes('timeout')
+    ) {
+      setError(t('tailor.errors.timeout'));
+    } else {
+      setError(t('tailor.errors.failedToPreview'));
+    }
+  };
+
+  const runPreview = async (resumeId: string, jobId: string) => {
+    const result = await previewImproveResume(resumeId, jobId, selectedPromptId);
+
+    if (!result?.data?.diff_summary || !result?.data?.detailed_changes) {
+      console.warn('Diff data missing for tailor preview; requesting user confirmation.');
+      setDiffConfirmError(null);
+      setPendingResult(null);
+      setShowDiffModal(false);
+      setMissingDiffError(null);
+      setMissingDiffResult(result);
+      setShowMissingDiffDialog(true);
+      return;
+    }
+
+    // Show diff preview modal
+    setDiffConfirmError(null);
+    setMissingDiffError(null);
+    setPendingResult(result);
+    setShowDiffModal(true);
+  };
+
   const runGenerate = async (resumeId: string, description: string) => {
     try {
-      // 1. Upload Job Description
-      // The API expects an array of strings
+      // 1. Upload Job Description (the API expects an array of strings)
       const jobId = await uploadJobDescriptions([description], resumeId);
       incrementJobs(); // Update cached counter
 
-      // 2. Preview Resume
-      const result = await previewImproveResume(resumeId, jobId, selectedPromptId);
-
-      if (!result?.data?.diff_summary || !result?.data?.detailed_changes) {
-        console.warn('Diff data missing for tailor preview; requesting user confirmation.');
-        setDiffConfirmError(null);
-        setPendingResult(null);
-        setShowDiffModal(false);
-        setMissingDiffError(null);
-        setMissingDiffResult(result);
-        setShowMissingDiffDialog(true);
-        return;
-      }
-
-      // 3. Show diff preview modal
-      setDiffConfirmError(null);
-      setMissingDiffError(null);
-      setPendingResult(result);
-      setShowDiffModal(true);
+      // 2. Preview + diff modal
+      await runPreview(resumeId, jobId);
     } catch (err) {
       console.error(err);
-      // Check for common error patterns
-      const errorMessage = err instanceof Error ? err.message : '';
-      if (
-        errorMessage.toLowerCase().includes('api key') ||
-        errorMessage.toLowerCase().includes('unauthorized') ||
-        errorMessage.toLowerCase().includes('authentication') ||
-        errorMessage.includes('401')
-      ) {
-        setError(t('tailor.errors.apiKeyError'));
-      } else if (
-        errorMessage.toLowerCase().includes('rate limit') ||
-        errorMessage.includes('429')
-      ) {
-        setError(t('tailor.errors.rateLimit'));
-      } else if (
-        errorMessage.toLowerCase().includes('timed out') ||
-        errorMessage.toLowerCase().includes('timeout')
-      ) {
-        setError(t('tailor.errors.timeout'));
-      } else {
-        setError(t('tailor.errors.failedToPreview'));
-      }
+      mapGenerateError(err);
+    }
+  };
+
+  const runCuratedGenerate = async (masterId: string, description: string) => {
+    try {
+      // 1. Upload Job Description
+      const jobId = await uploadJobDescriptions([description], masterId);
+      incrementJobs();
+      pendingJobId.current = jobId;
+
+      // 2. Distill hiring profile + load master content for the review UI
+      const [profile, resume] = await Promise.all([distillProfile(jobId), fetchResume(masterId)]);
+      setMasterContent((resume.processed_resume ?? null) as MasterResumeContent | null);
+      setHiringProfile(profile);
+      setSelectionProposal(null);
+      setWizardStep('profile');
+      setWizardError(null);
+      setShowSelectionWizard(true);
+    } catch (err) {
+      console.error(err);
+      mapGenerateError(err);
     }
   };
 
@@ -231,15 +284,80 @@ export default function TailorPage() {
       return;
     }
     const resumeId = masterResumeId;
+    setActiveResumeId(null);
     setIsLoading(true);
     setError(null);
     startTimer();
     try {
-      await runGenerate(resumeId, trimmedDescription);
+      if (curateFromMaster) {
+        await runCuratedGenerate(resumeId, trimmedDescription);
+      } else {
+        await runGenerate(resumeId, trimmedDescription);
+      }
     } finally {
       setIsLoading(false);
       stopTimer();
     }
+  };
+
+  // Selection wizard: run selection against the (possibly edited) profile
+  const handleRunSelection = async () => {
+    if (!masterResumeId || !hiringProfile) return;
+    setWizardBusy(true);
+    setWizardError(null);
+    try {
+      const selection = await selectContent(masterResumeId, hiringProfile);
+      setSelectionProposal(selection);
+      setWizardStep('selection');
+    } catch (err) {
+      console.error(err);
+      setWizardError(t('tailor.selection.error'));
+    } finally {
+      setWizardBusy(false);
+    }
+  };
+
+  // Selection wizard: apply approved selection, then run the normal tailor preview
+  const handleApplySelection = async () => {
+    const jobId = pendingJobId.current;
+    if (!masterResumeId || !selectionProposal || !jobId) return;
+    setWizardBusy(true);
+    setWizardError(null);
+    try {
+      const curatedId = await applySelection(
+        masterResumeId,
+        selectionProposal,
+        t('tailor.selection.curatedTitle')
+      );
+      incrementResumes();
+      setActiveResumeId(curatedId);
+      setShowSelectionWizard(false);
+      setIsLoading(true);
+      startTimer();
+      try {
+        await runPreview(curatedId, jobId);
+      } catch (err) {
+        console.error(err);
+        mapGenerateError(err);
+      } finally {
+        setIsLoading(false);
+        stopTimer();
+      }
+    } catch (err) {
+      console.error(err);
+      setWizardError(t('tailor.selection.error'));
+    } finally {
+      setWizardBusy(false);
+    }
+  };
+
+  const handleCloseWizard = () => {
+    if (wizardBusy) return;
+    setShowSelectionWizard(false);
+    setHiringProfile(null);
+    setSelectionProposal(null);
+    setWizardError(null);
+    pendingJobId.current = null;
   };
 
   // User confirms changes
@@ -408,6 +526,24 @@ export default function TailorPage() {
             disabled={isLoading || promptLoading}
           />
 
+          <label className="flex items-start gap-3 border-2 border-black bg-white p-4 cursor-pointer shadow-sw-default">
+            <input
+              type="checkbox"
+              checked={curateFromMaster}
+              onChange={(e) => setCurateFromMaster(e.target.checked)}
+              disabled={isLoading}
+              className="mt-0.5 h-4 w-4 accent-black"
+            />
+            <span>
+              <span className="font-mono text-sm font-bold uppercase tracking-wider block">
+                {t('tailor.selection.toggleLabel')}
+              </span>
+              <span className="font-mono text-xs text-steel-grey block mt-1">
+                {t('tailor.selection.toggleDescription')}
+              </span>
+            </span>
+          </label>
+
           <div className="relative">
             <Textarea
               placeholder={t('tailor.jobDescriptionPlaceholder')}
@@ -455,6 +591,22 @@ export default function TailorPage() {
           </Button>
         </div>
       </div>
+
+      {/* Curate-from-master selection wizard */}
+      <SelectionWizardModal
+        isOpen={showSelectionWizard}
+        step={wizardStep}
+        isBusy={wizardBusy}
+        profile={hiringProfile}
+        selection={selectionProposal}
+        resumeContent={masterContent}
+        errorMessage={wizardError ?? undefined}
+        onProfileChange={setHiringProfile}
+        onRunSelection={handleRunSelection}
+        onSelectionChange={setSelectionProposal}
+        onApply={handleApplySelection}
+        onClose={handleCloseWizard}
+      />
 
       {/* Diff preview modal */}
       {showDiffModal && pendingResult && (

@@ -574,6 +574,25 @@
       "description": "この履歴書の差分を計算できませんでした。構造化データがない旧形式の履歴書で発生することがあります。カスタマイズ済み履歴書を保存するか、キャンセルして後で確認してください。",
       "confirmLabel": "差分なしで続行"
     },
+    "selection": {
+      "toggleLabel": "まずマスターから厳選",
+      "toggleDescription": "AIがこの求人に残すべき経歴や箇条書きを提案します。確認してからカスタマイズします。",
+      "profileTitle": "採用プロファイル",
+      "reviewTitle": "選択内容の確認",
+      "profileHint": "AIが推定した雇用主の重視ポイントです。編集して選択の方向性を調整できます。",
+      "competencies": "コンピテンシー（カンマ区切り）",
+      "hardSkills": "ハードスキル（カンマ区切り）",
+      "emphasisNotes": "強調メモ",
+      "runSelection": "選択を実行",
+      "applyAndTailor": "適用してカスタマイズ",
+      "relevance": "関連度 {score}/5",
+      "sections": {
+        "experiences": "職務経歴",
+        "projects": "プロジェクト"
+      },
+      "error": "選択に失敗しました。もう一度お試しください。",
+      "curatedTitle": "マスターから厳選"
+    },
     "errors": {
       "jobDescriptionTooShort": "求人内容が短すぎます。詳細を追加してから、もう一度お試しください。",
       "apiKeyError": "API キーが機能していません。設定で確認してください。",

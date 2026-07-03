@@ -574,6 +574,25 @@
       "description": "Não foi possível calcular um diff para este currículo. Isso pode acontecer com currículos antigos sem dados estruturados. Você pode continuar para salvar o currículo personalizado ou cancelar para revisar mais tarde.",
       "confirmLabel": "Continuar sem diff"
     },
+    "selection": {
+      "toggleLabel": "Curar do mestre primeiro",
+      "toggleDescription": "A IA propõe quais experiências e tópicos manter para esta vaga. Você revisa antes de personalizar.",
+      "profileTitle": "Perfil de contratação",
+      "reviewTitle": "Revisar seleção",
+      "profileHint": "Isto é o que a IA acredita que o empregador prioriza. Edite para direcionar a seleção.",
+      "competencies": "Competências (separadas por vírgula)",
+      "hardSkills": "Habilidades técnicas (separadas por vírgula)",
+      "emphasisNotes": "Notas de ênfase",
+      "runSelection": "Executar seleção",
+      "applyAndTailor": "Aplicar e personalizar",
+      "relevance": "Relevância {score}/5",
+      "sections": {
+        "experiences": "Experiência profissional",
+        "projects": "Projetos"
+      },
+      "error": "A seleção falhou. Tente novamente.",
+      "curatedTitle": "Curado do mestre"
+    },
     "errors": {
       "jobDescriptionTooShort": "Descrição da vaga muito curta. Adicione mais detalhes e tente novamente.",
       "apiKeyError": "Sua chave de API não está funcionando. Verifique em Configurações.",

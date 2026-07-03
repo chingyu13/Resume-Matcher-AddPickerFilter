@@ -574,6 +574,25 @@
       "description": "无法为此简历计算差异。这可能发生在缺少结构化数据的旧简历上。你可以继续保存定制简历，或取消后再检查。",
       "confirmLabel": "继续保存"
     },
+    "selection": {
+      "toggleLabel": "先从主简历中筛选",
+      "toggleDescription": "AI 会为这份工作建议保留哪些经历和要点，由你审核后再进行定制。",
+      "profileTitle": "招聘画像",
+      "reviewTitle": "审核筛选结果",
+      "profileHint": "这是 AI 认为雇主最看重的内容。可编辑以引导筛选方向。",
+      "competencies": "核心能力（用逗号分隔）",
+      "hardSkills": "硬技能（用逗号分隔）",
+      "emphasisNotes": "侧重说明",
+      "runSelection": "开始筛选",
+      "applyAndTailor": "应用并定制",
+      "relevance": "相关度 {score}/5",
+      "sections": {
+        "experiences": "工作经历",
+        "projects": "项目"
+      },
+      "error": "筛选失败，请重试。",
+      "curatedTitle": "从主简历筛选"
+    },
     "errors": {
       "jobDescriptionTooShort": "职位描述过短。请添加更多细节后重试。",
       "apiKeyError": "您的 API 密钥无效。请在设置中检查。",

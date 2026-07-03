@@ -396,6 +396,86 @@ Guidelines:
 
 Output plain text only. No JSON, no markdown formatting."""
 
+DISTILL_PROFILE_PROMPT = """Distill this job description into a hiring profile as JSON. Output ONLY the JSON object, no other text.
+
+The hiring profile describes what the employer is optimizing for, so a resume
+can be curated to match. Rank items by importance to THIS job (most important
+first). Infer competencies from responsibilities, not just listed requirements
+(e.g., "own the pipeline end to end" implies end-to-end ownership; "present to
+leadership" implies stakeholder communication).
+
+Example format:
+{{
+  "competencies": [
+    "end-to-end ownership",
+    "system architecture",
+    "stakeholder communication"
+  ],
+  "hard_skills": ["Python", "AWS", "Airflow"],
+  "domain": "retail sales forecasting",
+  "seniority_level": "senior",
+  "experience_years": 5,
+  "emphasis_notes": "Prefers builders over researchers; production focus over prototypes."
+}}
+
+Rules:
+- "competencies": 3-6 ways of working the employer values, ranked
+- "hard_skills": concrete tools/technologies, ranked by importance
+- "domain": one short phrase for the business/technical domain, or "" if unclear
+- "seniority_level": one of "junior", "mid", "senior", "lead", or "" if unclear
+- "experience_years": numeric years required, or 0 if not stated
+- "emphasis_notes": 1-2 sentences of nuance a keyword list would miss
+
+Job description:
+{job_description}"""
+
+SELECT_CONTENT_PROMPT = """Select the most relevant content from this master resume for the given hiring profile. Output ONLY the JSON object, no other text.
+
+You are curating, NOT rewriting. Do not change any text. For every experience
+and project in the resume, decide: keep it, drop it, or keep it with only a
+subset of its bullets. The user reviews every proposal before anything happens.
+
+Example format:
+{{
+  "experiences": [
+    {{
+      "index": 0,
+      "decision": "keep",
+      "relevance": 5,
+      "kept_bullets": [0, 1, 3],
+      "reason": "Core end-to-end pipeline work matching top competency"
+    }},
+    {{
+      "index": 1,
+      "decision": "drop",
+      "relevance": 1,
+      "kept_bullets": [],
+      "reason": "2-month internship unrelated to the domain; weakest content on a tight page budget"
+    }}
+  ],
+  "projects": [
+    {{"index": 0, "decision": "keep", "relevance": 4, "kept_bullets": [0], "reason": "Demonstrates AWS depth"}}
+  ],
+  "summary_focus": "Emphasize end-to-end ML pipeline ownership on AWS and stakeholder-facing delivery."
+}}
+
+Rules:
+- "experiences" maps to the resume's "workExperience" array; "projects" maps to "personalProjects".
+- "index" refers to the entry's position in its array (0-based). Include EVERY workExperience and personalProjects entry exactly once.
+- "decision": "keep" or "drop". Never drop the most recent experience unless it is clearly irrelevant.
+- "relevance": 1-5 against the hiring profile (5 = direct match).
+- "kept_bullets": 0-based indexes of description bullets to keep, most relevant first. For a "drop" decision use [].
+- Respect the bullet budget: {bullet_budget} total bullets across all kept entries. Prefer fewer, stronger bullets on high-relevance entries.
+- Prefer dropping short stints (under ~6 months) and roles unrelated to the profile's domain and competencies, UNLESS they carry a top-ranked competency or hard skill found nowhere else.
+- "reason": one short sentence per entry, written for the candidate to review.
+- Do not invent, merge, reorder, or rewrite anything. Selection only.
+
+Hiring profile:
+{hiring_profile}
+
+Resume JSON:
+{resume_json}"""
+
 GENERATE_TITLE_PROMPT = """Extract the job title and company name from this job description.
 
 IMPORTANT: Write in {output_language}.
